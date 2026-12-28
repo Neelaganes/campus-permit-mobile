@@ -140,20 +140,6 @@ class _SignInScreenState extends State<SignInScreen> {
         );
   }
 
-  Future<void> _openStudentRegistration() async {
-    final auth = context.read<AuthController>();
-    auth.clearError();
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => const _StudentRegisterSheet(),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
@@ -374,28 +360,79 @@ class _SignInScreenState extends State<SignInScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const Text(
-                                'Select your role',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.primary,
+                              InputDecorator(
+                                decoration: InputDecoration(
+                                  labelText: 'Select your role',
+                                  prefixIcon: Icon(
+                                    _role.icon,
+                                    color: AppTheme.primaryBright,
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 4,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (int i = 0; i < _kRoles.length; i++)
-                                    _RolePill(
-                                      role: _kRoles[i],
-                                      selected: _selectedRoleIndex == i,
-                                      onTap: auth.busy
-                                          ? null
-                                          : () => _selectRole(i),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<int>(
+                                    key: const ValueKey('role_dropdown'),
+                                    value: _selectedRoleIndex,
+                                    isExpanded: true,
+                                    icon: const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      color: AppTheme.primary,
                                     ),
-                                ],
+                                    borderRadius: BorderRadius.circular(14),
+                                    dropdownColor: AppTheme.surface,
+                                    items: [
+                                      for (int i = 0; i < _kRoles.length; i++)
+                                        DropdownMenuItem<int>(
+                                          value: i,
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                _kRoles[i].icon,
+                                                size: 18,
+                                                color: i == _selectedRoleIndex
+                                                    ? AppTheme.primaryBright
+                                                    : AppTheme.textSecondary,
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                _kRoles[i].label,
+                                                style: TextStyle(
+                                                  fontSize: 14.5,
+                                                  fontWeight:
+                                                      i == _selectedRoleIndex
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w500,
+                                                  color: AppTheme.textPrimary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                    ],
+                                    selectedItemBuilder: (context) => [
+                                      for (int i = 0; i < _kRoles.length; i++)
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            _kRoles[i].label,
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppTheme.textPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                    onChanged: auth.busy
+                                        ? null
+                                        : (idx) {
+                                            if (idx != null) _selectRole(idx);
+                                          },
+                                  ),
+                                ),
                               ),
                               const SizedBox(height: 12),
                               Container(
@@ -519,26 +556,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                     : const Text('Sign In'),
                               ),
 
-                              if (_role.key == 'student') ...[
-                                const SizedBox(height: 8),
-                                Center(
-                                  child: TextButton(
-                                    onPressed: auth.busy
-                                        ? null
-                                        : _openStudentRegistration,
-                                    child: const Text(
-                                      'New student? Register',
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppTheme.primaryBright,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 14),
                               const Row(
                                 children: [
                                   Expanded(
@@ -577,7 +595,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       ),
                       const SizedBox(height: 16),
                       const Text(
-                        "Vignan's Institute of Information Technology · Duvvada, Visakhapatnam\nNeed account help? Contact your College Admin.",
+                        "Vignan's Institute of Information Technology · Duvvada, Visakhapatnam\nAll accounts are created and managed by your College Admin.",
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11.5,
@@ -592,377 +610,6 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _RolePill extends StatelessWidget {
-  final _RoleMeta role;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  const _RolePill({
-    required this.role,
-    required this.selected,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppTheme.primary : AppTheme.surfaceSubtle,
-      borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: selected ? AppTheme.primary : AppTheme.borderStrong,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                role.icon,
-                size: 16,
-                color: selected ? AppTheme.gold : AppTheme.textSecondary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                role.label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? Colors.white : AppTheme.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StudentRegisterSheet extends StatefulWidget {
-  const _StudentRegisterSheet();
-
-  @override
-  State<_StudentRegisterSheet> createState() => _StudentRegisterSheetState();
-}
-
-class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _regCtrl = TextEditingController();
-  final _nameCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  final _confirmCtrl = TextEditingController();
-  String? _selectedDept;
-  String? _selectedSection;
-  bool _obscurePassword = true;
-  bool _submitting = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    final auth = context.read<AuthController>();
-    if (auth.departments.isNotEmpty) {
-      _selectedDept = auth.departments.first.id;
-      _selectedSection = auth.departments.first.sections.first;
-    }
-  }
-
-  @override
-  void dispose() {
-    _regCtrl.dispose();
-    _nameCtrl.dispose();
-    _passwordCtrl.dispose();
-    _confirmCtrl.dispose();
-    super.dispose();
-  }
-
-  List<String> _sectionsFor(AuthController auth, String? deptId) {
-    final match = auth.departments.where((d) => d.id == deptId);
-    if (match.isNotEmpty) return match.first.sections;
-    return const ['A', 'B', 'C'];
-  }
-
-  Future<void> _submit() async {
-    final valid = _formKey.currentState!.validate();
-    final issues = <String>[];
-    final regErr = Validators.validateIdentifier(
-      _regCtrl.text,
-      label: 'Registration number',
-      minLen: 3,
-    );
-    if (regErr != null) issues.add(regErr);
-    final nameErr = Validators.validatePersonName(_nameCtrl.text);
-    if (nameErr != null) issues.add(nameErr);
-    if (_selectedDept == null || _selectedSection == null) {
-      issues.add('Please choose your department and section.');
-    }
-    final pwdErr = Validators.validatePassword(_passwordCtrl.text);
-    if (pwdErr != null) issues.add(pwdErr);
-    if (_confirmCtrl.text.isEmpty) {
-      issues.add('Re-enter your password to confirm.');
-    } else if (_confirmCtrl.text != _passwordCtrl.text) {
-      issues.add('Passwords do not match.');
-    }
-    if (!valid || issues.isNotEmpty) {
-      await showValidationPopup(
-        context,
-        title: 'Registration Validation',
-        issues: issues,
-      );
-      return;
-    }
-
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-
-    final auth = context.read<AuthController>();
-    final err = await auth.registerStudentWithCredentials(
-      registrationNumber: _regCtrl.text.trim(),
-      name: _nameCtrl.text.trim(),
-      department: _selectedDept!,
-      section: _selectedSection!,
-      password: _passwordCtrl.text,
-    );
-
-    if (!mounted) return;
-    if (err == null) {
-      Navigator.of(context).pop();
-    } else {
-      setState(() {
-        _error = err;
-        _submitting = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = context.watch<AuthController>();
-    if (_selectedDept == null && auth.departments.isNotEmpty) {
-      _selectedDept = auth.departments.first.id;
-      _selectedSection = auth.departments.first.sections.first;
-    }
-    final sections = _sectionsFor(auth, _selectedDept);
-    if (!sections.contains(_selectedSection) && sections.isNotEmpty) {
-      _selectedSection = sections.first;
-    }
-    final strength = Validators.checkPasswordStrength(_passwordCtrl.text);
-
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 12,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-        ),
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppTheme.borderStrong,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Student Self-Registration',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Create your account using your college registration number.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _regCtrl,
-                  enabled: !_submitting,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                  ],
-                  textCapitalization: TextCapitalization.characters,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Registration Number',
-                    hintText: 'e.g. 22L31A0501',
-                    prefixIcon: Icon(Icons.badge_outlined),
-                  ),
-                  validator: (v) => Validators.validateIdentifier(
-                    v,
-                    label: 'Registration number',
-                    minLen: 3,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _nameCtrl,
-                  enabled: !_submitting,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Full Name',
-                    hintText: 'Enter your full name',
-                    prefixIcon: Icon(Icons.person_outline_rounded),
-                  ),
-                  validator: (v) => Validators.validatePersonName(v),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedDept,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Department',
-                    prefixIcon: Icon(Icons.apartment_rounded),
-                  ),
-                  items: auth.departments
-                      .map(
-                        (d) => DropdownMenuItem(
-                          value: d.id,
-                          child: Text(
-                            '${d.id} — ${d.name}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: _submitting
-                      ? null
-                      : (val) {
-                          if (val == null) return;
-                          setState(() {
-                            _selectedDept = val;
-                            _selectedSection = _sectionsFor(auth, val).first;
-                          });
-                        },
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('reg_sec_$_selectedDept'),
-                  initialValue: _selectedSection,
-                  decoration: const InputDecoration(
-                    labelText: 'Section',
-                    prefixIcon: Icon(Icons.groups_outlined),
-                  ),
-                  items: sections
-                      .map(
-                        (s) => DropdownMenuItem(
-                          value: s,
-                          child: Text('Section $s'),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: _submitting
-                      ? null
-                      : (val) => setState(() => _selectedSection = val),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _passwordCtrl,
-                  enabled: !_submitting,
-                  obscureText: _obscurePassword,
-                  onChanged: (_) => setState(() {}),
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    hintText: 'Minimum 6 characters',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
-                    suffixIcon: IconButton(
-                      onPressed: () => setState(
-                        () => _obscurePassword = !_obscurePassword,
-                      ),
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                    ),
-                  ),
-                  validator: (v) => Validators.validatePassword(v),
-                ),
-                PasswordStrengthMeter(
-                  score: strength.score,
-                  label: strength.label,
-                  color: strength.color,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _confirmCtrl,
-                  enabled: !_submitting,
-                  obscureText: _obscurePassword,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _submit(),
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm Password',
-                    hintText: 'Re-enter password',
-                    prefixIcon: Icon(Icons.lock_reset_rounded),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) {
-                      return 'Re-enter your password to confirm.';
-                    }
-                    if (v != _passwordCtrl.text) {
-                      return 'Passwords do not match.';
-                    }
-                    return null;
-                  },
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  ErrorBanner(
-                    message: _error!,
-                    onDismiss: () => setState(() => _error = null),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                FilledButton(
-                  onPressed: _submitting ? null : _submit,
-                  child: _submitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('Create Student Account'),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

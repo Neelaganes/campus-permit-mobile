@@ -90,28 +90,6 @@ class ApiService {
     return _decodeResponse(res) as Map<String, dynamic>;
   }
 
-  Future<UserProfile> registerStudent({
-    required String registrationNumber,
-    required String name,
-    required String department,
-    required String section,
-  }) async {
-    final res = await http
-        .post(
-          _uri('/api/auth/register-student'),
-          headers: await _headers(),
-          body: jsonEncode({
-            'registrationNumber': registrationNumber.trim(),
-            'name': name.trim(),
-            'department': department.trim(),
-            'section': section.trim(),
-          }),
-        )
-        .timeout(const Duration(seconds: 20));
-    final data = _decodeResponse(res) as Map<String, dynamic>;
-    return UserProfile.fromJson(data['user'] as Map<String, dynamic>);
-  }
-
   // ---- Requests & Letter Uploads ----
 
   Future<String> uploadLetterImage({

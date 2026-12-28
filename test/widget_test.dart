@@ -32,42 +32,54 @@ void main() {
     await tester.pumpWidget(CampusPermitApp(authController: auth));
     await tester.pumpAndSettle();
 
-    // All 5 role options should be visible.
+    // Role dropdown starts on Student -> Registration Number + Password + registration link.
+    final roleDropdown = find.byKey(const ValueKey('role_dropdown'));
+    expect(roleDropdown, findsOneWidget);
     expect(find.text('Student'), findsOneWidget);
-    expect(find.text('Faculty'), findsOneWidget);
-    expect(find.text('HOD'), findsOneWidget);
-    expect(find.text('Principal'), findsOneWidget);
-    expect(find.text('Admin'), findsOneWidget);
-
-    // Default role is Student -> Registration Number + Password + registration link.
     expect(find.text('Registration Number'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
-    expect(find.text('New student? Register'), findsOneWidget);
+    expect(find.text('New student? Register'), findsNothing);
     expect(find.text('Sign In'), findsOneWidget);
     expect(find.text('Sign in with Google'), findsOneWidget);
 
+    Future<void> chooseRole(String label) async {
+      await tester.ensureVisible(roleDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(roleDropdown);
+      await tester.pumpAndSettle();
+      // Dropdown menu overlay renders the selected option last.
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    // Open dropdown to verify all 5 roles exist in the menu list.
+    await tester.tap(roleDropdown);
+    await tester.pumpAndSettle();
+    expect(find.text('Student'), findsWidgets);
+    expect(find.text('Faculty'), findsWidgets);
+    expect(find.text('HOD'), findsWidgets);
+    expect(find.text('Principal'), findsWidgets);
+    expect(find.text('Admin'), findsWidgets);
+
     // Switch to Faculty -> Login ID + Password.
-    await tester.tap(find.text('Faculty'));
+    await tester.tap(find.text('Faculty').last);
     await tester.pumpAndSettle();
     expect(find.text('Login ID'), findsOneWidget);
     expect(find.text('Registration Number'), findsNothing);
     expect(find.text('New student? Register'), findsNothing);
 
     // Switch to HOD -> Login ID + Password.
-    await tester.tap(find.text('HOD'));
-    await tester.pumpAndSettle();
+    await chooseRole('HOD');
     expect(find.text('Login ID'), findsOneWidget);
     expect(find.text('Username'), findsNothing);
 
     // Switch to Principal -> Username + Password.
-    await tester.tap(find.text('Principal'));
-    await tester.pumpAndSettle();
+    await chooseRole('Principal');
     expect(find.text('Username'), findsOneWidget);
     expect(find.text('Login ID'), findsNothing);
 
     // Switch to Admin -> Username + Password.
-    await tester.tap(find.text('Admin'));
-    await tester.pumpAndSettle();
+    await chooseRole('Admin');
     expect(find.text('Username'), findsOneWidget);
     expect(find.text('Login ID'), findsNothing);
 

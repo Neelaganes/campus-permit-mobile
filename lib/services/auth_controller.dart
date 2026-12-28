@@ -82,7 +82,6 @@ class AuthController extends ChangeNotifier {
   String? errorMessage;
   bool busy = false;
   bool _googleInitialized = false;
-  bool _suppressAutoAuthCheck = false;
 
   FirebaseAuth get _auth => _authRef ??= FirebaseAuth.instance;
 
@@ -144,7 +143,6 @@ class AuthController extends ChangeNotifier {
   Future<void> refreshDepartments() => _loadDepartments();
 
   Future<void> _onAuthChanged(User? firebaseUser) async {
-    if (_suppressAutoAuthCheck) return;
     errorMessage = null;
     if (firebaseUser == null) {
       profile = null;
@@ -275,69 +273,6 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<String?> registerStudentWithCredentials({
-    required String registrationNumber,
-    required String name,
-    required String department,
-    required String section,
-    required String password,
-  }) async {
-    final regNo = registrationNumber.trim();
-    final email = canonicalAuthEmail('student', regNo);
-    if (email.startsWith('student.@')) {
-      return 'Enter a valid registration number using letters or numbers.';
-    }
-
-    busy = true;
-    errorMessage = null;
-    _suppressAutoAuthCheck = true;
-    notifyListeners();
-
-    User? createdAuthUser;
-    try {
-      final cred = await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-      createdAuthUser = cred.user;
-      if (createdAuthUser != null && name.trim().isNotEmpty) {
-        await createdAuthUser.updateDisplayName(name.trim());
-      }
-      final createdProfile = await api.registerStudent(
-        registrationNumber: regNo,
-        name: name.trim(),
-        department: department.trim(),
-        section: section.trim(),
-      );
-      profile = createdProfile;
-      status = AuthStatus.authenticated;
-      await _loadDepartments();
-      return null;
-    } on FirebaseAuthException catch (e) {
-      final msg = _friendlyAuthError(e, roleLabel: 'Student');
-      errorMessage = msg;
-      return msg;
-    } catch (e) {
-      // Avoid leaving an unregistered auth account behind so the student can retry.
-      if (createdAuthUser != null) {
-        try {
-          await createdAuthUser.delete();
-        } catch (_) {
-          try {
-            await _auth.signOut();
-          } catch (_) {}
-        }
-      }
-      final msg = e.toString();
-      errorMessage = msg;
-      return msg;
-    } finally {
-      _suppressAutoAuthCheck = false;
-      busy = false;
-      notifyListeners();
-    }
-  }
-
   Future<void> signInWithGoogle() async {
     busy = true;
     errorMessage = null;
@@ -371,35 +306,6 @@ class AuthController extends ChangeNotifier {
       }
     } catch (e) {
       errorMessage = e.toString();
-    } finally {
-      busy = false;
-      notifyListeners();
-    }
-  }
-
-  Future<bool> registerStudent({
-    required String registrationNumber,
-    required String name,
-    required String department,
-    required String section,
-  }) async {
-    busy = true;
-    errorMessage = null;
-    notifyListeners();
-
-    try {
-      final created = await api.registerStudent(
-        registrationNumber: registrationNumber,
-        name: name,
-        department: department,
-        section: section,
-      );
-      profile = created;
-      status = AuthStatus.authenticated;
-      return true;
-    } catch (e) {
-      errorMessage = e.toString();
-      return false;
     } finally {
       busy = false;
       notifyListeners();
