@@ -325,6 +325,7 @@ class StudentHomeScreen extends StatefulWidget {
 class _StudentHomeScreenState extends State<StudentHomeScreen> {
   List<PermissionRequest> _requests = const [];
   List<CrApprovedEntry> _crApproved = const [];
+  int _crUpcomingCount = 0;
   String _filter = 'all'; // all | pending | approved | rejected | internship
   bool _loading = true;
   bool _loadingCr = false;
@@ -369,10 +370,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     });
     try {
       final api = context.read<AuthController>().api;
-      final list = await api.fetchCrApprovedNow();
+      final snap = await api.fetchCrApprovedNow();
       if (!mounted) return;
       setState(() {
-        _crApproved = list;
+        _crApproved = snap.entries;
+        _crUpcomingCount = snap.upcomingCount;
         _loadingCr = false;
       });
     } catch (e) {
@@ -687,8 +689,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
             EmptyState(
               icon: Icons.event_available_outlined,
               title: 'No approved absences right now',
-              message:
-                  'Students from ${profile.department}-${profile.section} with an approved permission active at this moment will appear here.',
+              message: _crUpcomingCount > 0
+                  ? 'There ${_crUpcomingCount == 1 ? "is" : "are"} $_crUpcomingCount approved permission${_crUpcomingCount == 1 ? "" : "s"} in ${profile.department}-${profile.section} scheduled for a later time. Only permissions active at this exact moment appear here.'
+                  : 'Students from ${profile.department}-${profile.section} with an approved permission active at this moment will appear here.',
             )
           else
             for (final item in _crApproved) ...[

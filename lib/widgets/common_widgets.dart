@@ -142,18 +142,20 @@ class StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.border),
+        border: Border.all(color: AppTheme.cardBorderBlue.withValues(alpha: 0.7)),
+        boxShadow: AppTheme.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(icon, size: 16, color: color),
               ),
@@ -161,22 +163,23 @@ class StatCard extends StatelessWidget {
               Text(
                 '$value',
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: 23,
                   fontWeight: FontWeight.w800,
-                  color: AppTheme.textPrimary,
-                  letterSpacing: -0.5,
+                  color: AppTheme.primary,
+                  letterSpacing: -0.6,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
               color: AppTheme.textSecondary,
             ),
           ),
@@ -427,8 +430,24 @@ class RequestCard extends StatelessWidget {
     required this.onTap,
   });
 
+  Color get _accentColor {
+    switch (request.status) {
+      case 'approved':
+        return AppTheme.approved;
+      case 'rejected':
+        return AppTheme.rejected;
+      case 'pending_principal':
+        return AppTheme.internship;
+      case 'pending_hod':
+        return AppTheme.info;
+      default:
+        return AppTheme.pending;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final accent = _accentColor;
     return Material(
       color: AppTheme.surface,
       borderRadius: BorderRadius.circular(16),
@@ -436,7 +455,6 @@ class RequestCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
@@ -444,149 +462,168 @@ class RequestCard extends StatelessWidget {
                   ? AppTheme.internship.withValues(alpha: 0.35)
                   : AppTheme.border,
             ),
+            boxShadow: AppTheme.cardShadow,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  RequestTypeBadge(type: request.requestType),
-                  const SizedBox(width: 8),
-                  Text(
-                    '#${request.shortId}',
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                  const Spacer(),
-                  StatusBadge(request: request),
-                ],
-              ),
-              if (showStudent) ...[
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 14,
-                      backgroundColor: const Color(0xFFE0E7FF),
-                      child: Text(
-                        request.studentName.isNotEmpty
-                            ? request.studentName[0].toUpperCase()
-                            : 'S',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${request.studentName} · ${request.studentRegistrationNumber}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textPrimary,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '${request.department}-${request.section}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 10),
-              Text(
-                request.reason,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 1.35,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  const Icon(Icons.calendar_today_outlined,
-                      size: 13.5, color: AppTheme.textMuted),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      request.formattedWindow,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: AppTheme.textSecondary,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (request.letterImageUrl.isNotEmpty) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppTheme.infoBg,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.attachment_rounded,
-                              size: 12, color: AppTheme.info),
-                          SizedBox(width: 3),
-                          Text(
-                            'Letter',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.info,
+          clipBehavior: Clip.antiAlias,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(width: 4, color: accent),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(15),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            RequestTypeBadge(type: request.requestType),
+                            const SizedBox(width: 8),
+                            Text(
+                              '#${request.shortId}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textMuted,
+                              ),
                             ),
+                            const Spacer(),
+                            Flexible(child: StatusBadge(request: request)),
+                          ],
+                        ),
+                        if (showStudent) ...[
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 14,
+                                backgroundColor: const Color(0xFFE0E7FF),
+                                child: Text(
+                                  request.studentName.isNotEmpty
+                                      ? request.studentName[0].toUpperCase()
+                                      : 'S',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '${request.studentName} · ${request.studentRegistrationNumber}',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.textPrimary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primarySoft,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: AppTheme.cardBorderBlue
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                                child: Text(
+                                  '${request.department}-${request.section}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  if (request.durationLabel.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        request.durationLabel,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textSecondary,
+                        const SizedBox(height: 10),
+                        Text(
+                          request.reason,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.35,
+                            color: AppTheme.textPrimary,
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            const Icon(Icons.calendar_today_outlined,
+                                size: 13.5, color: AppTheme.textMuted),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                request.formattedWindow,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: AppTheme.textSecondary,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (request.letterImageUrl.isNotEmpty) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.infoBg,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.attachment_rounded,
+                                        size: 12, color: AppTheme.info),
+                                    SizedBox(width: 3),
+                                    Text(
+                                      'Letter',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.info,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            if (request.durationLabel.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  request.durationLabel,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
-                ],
-              ),
-            ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -616,10 +653,13 @@ class EmptyState extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: AppTheme.primarySoft,
               shape: BoxShape.circle,
+              border: Border.all(
+                color: AppTheme.cardBorderBlue.withValues(alpha: 0.6),
+              ),
             ),
-            child: Icon(icon, size: 32, color: AppTheme.primary),
+            child: Icon(icon, size: 32, color: AppTheme.primaryBright),
           ),
           const SizedBox(height: 14),
           Text(
@@ -627,7 +667,7 @@ class EmptyState extends StatelessWidget {
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppTheme.textPrimary,
+              color: AppTheme.primary,
             ),
           ),
           const SizedBox(height: 6),
@@ -649,22 +689,35 @@ class EmptyState extends StatelessWidget {
 class ErrorBanner extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;
+  final VoidCallback? onDismiss;
 
-  const ErrorBanner({super.key, required this.message, this.onRetry});
+  const ErrorBanner({
+    super.key,
+    required this.message,
+    this.onRetry,
+    this.onDismiss,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
         color: AppTheme.rejectedBg,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.rejected.withValues(alpha: 0.3)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline_rounded,
-              color: AppTheme.rejected, size: 20),
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(
+              Icons.error_outline_rounded,
+              color: AppTheme.rejected,
+              size: 19,
+            ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -673,13 +726,206 @@ class ErrorBanner extends StatelessWidget {
                 fontSize: 13,
                 color: AppTheme.rejected,
                 fontWeight: FontWeight.w500,
+                height: 1.35,
               ),
             ),
           ),
           if (onRetry != null)
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
+            TextButton(
+              onPressed: onRetry,
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: const Text('Retry'),
+            ),
+          if (onDismiss != null)
+            IconButton(
+              tooltip: 'Dismiss',
+              onPressed: onDismiss,
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 16,
+                color: AppTheme.rejected,
+              ),
+            ),
         ],
       ),
     );
   }
 }
+
+class PasswordStrengthMeter extends StatelessWidget {
+  final int score; // 0..4
+  final String label;
+  final Color color;
+
+  const PasswordStrengthMeter({
+    super.key,
+    required this.score,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (score <= 0) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            for (int i = 1; i <= 4; i++) ...[
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: i <= score ? color : AppTheme.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              if (i < 4) const SizedBox(width: 4),
+            ],
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+Future<void> showValidationPopup(
+  BuildContext context, {
+  String title = 'Please check your details',
+  String? message,
+  List<String> issues = const [],
+}) {
+  final cleaned = issues.where((e) => e.trim().isNotEmpty).toList();
+  final bodyMessage = message?.trim();
+  if (cleaned.isEmpty && (bodyMessage == null || bodyMessage.isEmpty)) {
+    return Future.value();
+  }
+
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      title: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppTheme.rejectedBg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.warning_amber_rounded,
+              color: AppTheme.rejected,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (bodyMessage != null && bodyMessage.isNotEmpty)
+            Text(
+              bodyMessage,
+              style: const TextStyle(
+                fontSize: 13.5,
+                color: AppTheme.textSecondary,
+                height: 1.4,
+              ),
+            ),
+          if (cleaned.length == 1)
+            Text(
+              cleaned.first,
+              style: const TextStyle(
+                fontSize: 13.5,
+                color: AppTheme.textPrimary,
+                height: 1.45,
+                fontWeight: FontWeight.w500,
+              ),
+            )
+          else if (cleaned.length > 1)
+            ...cleaned.map(
+              (issue) => Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 5),
+                      child: Icon(
+                        Icons.circle,
+                        size: 6,
+                        color: AppTheme.rejected,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        issue,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppTheme.textPrimary,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              minimumSize: const Size.fromHeight(44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text('OK'),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+

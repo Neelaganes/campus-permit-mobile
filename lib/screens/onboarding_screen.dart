@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../services/auth_controller.dart';
 import '../theme/app_theme.dart';
+import '../utils/validators.dart';
 import '../widgets/common_widgets.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -44,8 +46,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (_selectedDept == null || _selectedSection == null) return;
+    final valid = _formKey.currentState!.validate();
+    final issues = <String>[];
+    final regErr = Validators.validateIdentifier(
+      _regCtrl.text,
+      label: 'Registration number',
+      minLen: 3,
+    );
+    if (regErr != null) issues.add(regErr);
+    final nameErr = Validators.validatePersonName(_nameCtrl.text);
+    if (nameErr != null) issues.add(nameErr);
+    if (_selectedDept == null || _selectedSection == null) {
+      issues.add('Please choose your department and section.');
+    }
+    if (!valid || issues.isNotEmpty) {
+      await showValidationPopup(
+        context,
+        title: 'Check Profile Details',
+        issues: issues,
+      );
+      return;
+    }
     await context.read<AuthController>().registerStudent(
           registrationNumber: _regCtrl.text,
           name: _nameCtrl.text,
@@ -85,6 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               constraints: const BoxConstraints(maxWidth: 480),
               child: Form(
                 key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -94,7 +116,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         color: AppTheme.infoBg,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: AppTheme.info.withValues(alpha: 0.25),
+                          color: AppTheme.cardBorderBlue.withValues(alpha: 0.7),
                         ),
                       ),
                       child: Row(
@@ -127,24 +149,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
-                                color: AppTheme.textPrimary,
+                                color: AppTheme.primary,
                               ),
                             ),
                             const SizedBox(height: 16),
                             TextFormField(
                               controller: _regCtrl,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                              ],
                               textCapitalization: TextCapitalization.characters,
                               decoration: const InputDecoration(
                                 labelText: 'Registration Number',
-                                hintText: 'e.g. 22CSE001',
+                                hintText: 'e.g. 22L31A0501',
                                 prefixIcon: Icon(Icons.badge_outlined),
                               ),
-                              validator: (v) {
-                                if (v == null || v.trim().length < 2) {
-                                  return 'Enter your college registration number.';
-                                }
-                                return null;
-                              },
+                              validator: (v) => Validators.validateIdentifier(
+                                v,
+                                label: 'Registration number',
+                                minLen: 3,
+                              ),
                             ),
                             const SizedBox(height: 14),
                             TextFormField(
@@ -155,12 +179,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 hintText: 'Enter your full name',
                                 prefixIcon: Icon(Icons.person_outline_rounded),
                               ),
-                              validator: (v) {
-                                if (v == null || v.trim().length < 2) {
-                                  return 'Enter your full name.';
-                                }
-                                return null;
-                              },
+                              validator: (v) =>
+                                  Validators.validatePersonName(v),
                             ),
                             const SizedBox(height: 14),
                             DropdownButtonFormField<String>(

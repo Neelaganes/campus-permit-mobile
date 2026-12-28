@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/auth_controller.dart';
 import '../theme/app_theme.dart';
+import '../utils/validators.dart';
 import '../widgets/common_widgets.dart';
 
 class NewRequestSheet extends StatefulWidget {
@@ -58,8 +59,14 @@ class _NewRequestSheetState extends State<NewRequestSheet> {
       final bytes = await file.readAsBytes();
       if (bytes.length > 650 * 1024) {
         if (!mounted) return;
-        setState(() => _error =
-            'Selected image is larger than 650 KB even after compression. Try cropping or taking a clearer closer photo.');
+        const msg =
+            'Selected image is larger than 650 KB even after compression. Try cropping or taking a clearer closer photo.';
+        setState(() => _error = msg);
+        await showValidationPopup(
+          context,
+          title: 'Image Too Large',
+          issues: const [msg],
+        );
         return;
       }
       final lower = file.name.toLowerCase();
@@ -77,7 +84,13 @@ class _NewRequestSheetState extends State<NewRequestSheet> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not pick image: $e');
+      final msg = 'Could not pick image: $e';
+      setState(() => _error = msg);
+      await showValidationPopup(
+        context,
+        title: 'Attachment Error',
+        issues: [msg],
+      );
     }
   }
 
@@ -111,9 +124,23 @@ class _NewRequestSheetState extends State<NewRequestSheet> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (!_end.isAfter(_start)) {
-      setState(() => _error = 'End date & time must be after start date & time.');
+    final valid = _formKey.currentState!.validate();
+    final issues = <String>[];
+    final rangeErr = Validators.validateDateRange(_start, _end);
+    if (rangeErr != null) issues.add(rangeErr);
+    final reasonErr = Validators.validateReason(_reasonCtrl.text);
+    if (reasonErr != null) issues.add(reasonErr);
+    if (_pickedBytes == null) {
+      final urlErr = Validators.validateOptionalUrl(_letterUrlCtrl.text);
+      if (urlErr != null) issues.add(urlErr);
+    }
+    if (!valid || issues.isNotEmpty) {
+      if (rangeErr != null) setState(() => _error = rangeErr);
+      await showValidationPopup(
+        context,
+        title: 'Request Validation',
+        issues: issues,
+      );
       return;
     }
 
@@ -153,8 +180,11 @@ class _NewRequestSheetState extends State<NewRequestSheet> {
     final isInternship = _requestType == 'internship';
     final df = DateFormat('EEE, MMM d, yyyy · h:mm a');
     final diff = _end.difference(_start);
-    final durationText = diff.isNegative
-        ? 'Invalid range'
+    final rangeErr = Validators.validateDateRange(_start, _end);
+    final durationText = rangeErr != null
+        ? (!diff.isNegative && diff.inMinutes < 15
+            ? 'Minimum 15 min required'
+            : 'Invalid range')
         : diff.inDays >= 1
             ? '${diff.inDays} day(s) ${diff.inHours % 24} hr(s)'
             : '${diff.inHours} hr(s) ${diff.inMinutes % 60} min(s)';
@@ -170,6 +200,7 @@ class _NewRequestSheetState extends State<NewRequestSheet> {
         child: SingleChildScrollView(
           child: Form(
             key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -294,10 +325,12 @@ class _NewRequestSheetState extends State<NewRequestSheet> {
                   alignment: Alignment.centerRight,
                   child: Text(
                     'Duration: $durationText',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textSecondary,
+                      color: rangeErr != null
+                          ? AppTheme.rejected
+                          : AppTheme.textSecondary,
                     ),
                   ),
                 ),
@@ -312,12 +345,7 @@ class _NewRequestSheetState extends State<NewRequestSheet> {
                         'Describe the event, venue, company/internship role, or reason for leave...',
                     alignLabelWithHint: true,
                   ),
-                  validator: (v) {
-                    if (v == null || v.trim().length < 5) {
-                      return 'Please enter at least 5 characters explaining the reason.';
-                    }
-                    return null;
-                  },
+                  validator: Validators.validateReason,
                 ),
                 const SizedBox(height: 12),
                 const Text(
@@ -415,13 +443,7 @@ class _NewRequestSheetState extends State<NewRequestSheet> {
                   ),
                   validator: (v) {
                     if (_pickedBytes != null) return null;
-                    final text = (v ?? '').trim();
-                    if (text.isEmpty) return null;
-                    if (!text.startsWith('https://') &&
-                        !text.startsWith('http://')) {
-                      return 'Enter a valid http:// or https:// image URL.';
-                    }
-                    return null;
+                    return Validators.validateOptionalUrl(v);
                   },
                 ),
                 if (_pickedBytes == null &&

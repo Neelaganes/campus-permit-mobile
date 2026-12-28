@@ -391,6 +391,16 @@ class CrApprovedEntry {
   }
 }
 
+class CrApprovedSnapshot {
+  final List<CrApprovedEntry> entries;
+  final int upcomingCount;
+
+  const CrApprovedSnapshot({
+    this.entries = const [],
+    this.upcomingCount = 0,
+  });
+}
+
 class FacultyRecord {
   final String id;
   final String email;

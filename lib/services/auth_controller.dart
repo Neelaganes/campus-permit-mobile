@@ -14,7 +14,32 @@ const List<DepartmentConfig> _fallbackDepartments = [
   DepartmentConfig(
     id: 'CSE',
     name: 'Computer Science & Engineering',
-    sections: ['A', 'B', 'C'],
+    sections: ['A', 'B', 'C', 'D'],
+  ),
+  DepartmentConfig(
+    id: 'CSE-AI',
+    name: 'CSE (Artificial Intelligence)',
+    sections: ['A', 'B'],
+  ),
+  DepartmentConfig(
+    id: 'CSE-DS',
+    name: 'CSE (Data Science)',
+    sections: ['A', 'B'],
+  ),
+  DepartmentConfig(
+    id: 'CSE-CS',
+    name: 'CSE (Cyber Security)',
+    sections: ['A', 'B'],
+  ),
+  DepartmentConfig(
+    id: 'AIDS',
+    name: 'Artificial Intelligence & Data Science',
+    sections: ['A', 'B'],
+  ),
+  DepartmentConfig(
+    id: 'IT',
+    name: 'Information Technology',
+    sections: ['A', 'B'],
   ),
   DepartmentConfig(
     id: 'ECE',
@@ -22,13 +47,13 @@ const List<DepartmentConfig> _fallbackDepartments = [
     sections: ['A', 'B', 'C'],
   ),
   DepartmentConfig(
-    id: 'EEE',
-    name: 'Electrical & Electronics Engineering',
+    id: 'ECM',
+    name: 'Electronics & Computer Engineering',
     sections: ['A', 'B'],
   ),
   DepartmentConfig(
-    id: 'IT',
-    name: 'Information Technology',
+    id: 'EEE',
+    name: 'Electrical & Electronics Engineering',
     sections: ['A', 'B'],
   ),
   DepartmentConfig(
@@ -178,6 +203,8 @@ class AuthController extends ChangeNotifier {
         return 'This account has been disabled. Contact your college administrator.';
       case 'too-many-requests':
         return 'Too many failed attempts. Please wait a moment and try again.';
+      case 'operation-not-allowed':
+        return 'Email/Password sign-in is not enabled yet. Please ask your Admin to enable it in Authentication settings.';
       case 'network-request-failed':
         return 'Network error. Please check your internet connection.';
       default:
@@ -330,8 +357,17 @@ class AuthController extends ChangeNotifier {
       final credential = GoogleAuthProvider.credential(idToken: idToken);
       await _auth.signInWithCredential(credential);
     } on GoogleSignInException catch (e) {
-      if (e.code != GoogleSignInExceptionCode.canceled) {
-        errorMessage = e.description ?? 'Google sign-in failed.';
+      final desc = (e.description ?? '').trim();
+      final looksLikeConfigError = desc.isNotEmpty &&
+          (desc.toLowerCase().contains('developer') ||
+              desc.toLowerCase().contains('config') ||
+              desc.toLowerCase().contains('sha') ||
+              desc.toLowerCase().contains('credential') ||
+              desc.toLowerCase().contains('10'));
+      if (e.code != GoogleSignInExceptionCode.canceled || looksLikeConfigError) {
+        errorMessage = desc.isNotEmpty
+            ? 'Google sign-in failed: $desc'
+            : 'Google sign-in failed (${e.code.name}). Please check your internet or SHA-1 configuration.';
       }
     } catch (e) {
       errorMessage = e.toString();

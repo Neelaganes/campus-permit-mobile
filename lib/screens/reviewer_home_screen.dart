@@ -1282,7 +1282,13 @@ class _ReviewDetailSheetState extends State<_ReviewDetailSheet> {
   Future<void> _submitDecision(String decision) async {
     final remarks = _remarksCtrl.text.trim();
     if (decision == 'rejected' && remarks.isEmpty) {
-      setState(() => _error = 'Remarks are required when rejecting a request.');
+      const msg = 'Remarks are required when rejecting a request.';
+      setState(() => _error = msg);
+      await showValidationPopup(
+        context,
+        title: 'Remarks Required',
+        issues: const [msg],
+      );
       return;
     }
 

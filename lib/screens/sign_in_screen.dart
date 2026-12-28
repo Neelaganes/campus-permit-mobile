@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../services/auth_controller.dart';
 import '../theme/app_theme.dart';
+import '../utils/validators.dart';
 import '../widgets/common_widgets.dart';
 
 class _RoleMeta {
@@ -10,6 +12,7 @@ class _RoleMeta {
   final String label;
   final String idLabel;
   final String idHint;
+  final String description;
   final IconData icon;
   final IconData idIcon;
 
@@ -18,6 +21,7 @@ class _RoleMeta {
     required this.label,
     required this.idLabel,
     required this.idHint,
+    required this.description,
     required this.icon,
     required this.idIcon,
   });
@@ -28,7 +32,8 @@ const List<_RoleMeta> _kRoles = [
     key: 'student',
     label: 'Student',
     idLabel: 'Registration Number',
-    idHint: 'e.g. 22CSE001',
+    idHint: 'e.g. 22L31A0501',
+    description: 'Submit leave or internship requests and track live approvals.',
     icon: Icons.school_outlined,
     idIcon: Icons.badge_outlined,
   ),
@@ -37,6 +42,7 @@ const List<_RoleMeta> _kRoles = [
     label: 'Faculty',
     idLabel: 'Login ID',
     idHint: 'Enter your faculty login ID',
+    description: 'Review assigned section requests and manage up to 2 CRs.',
     icon: Icons.co_present_outlined,
     idIcon: Icons.badge_outlined,
   ),
@@ -45,6 +51,7 @@ const List<_RoleMeta> _kRoles = [
     label: 'HOD',
     idLabel: 'Login ID',
     idHint: 'Enter your HOD login ID',
+    description: 'Approve department requests (final decision for events).',
     icon: Icons.apartment_outlined,
     idIcon: Icons.badge_outlined,
   ),
@@ -53,6 +60,7 @@ const List<_RoleMeta> _kRoles = [
     label: 'Principal',
     idLabel: 'Username',
     idHint: 'Enter your username',
+    description: 'Review and approve escalated internship permissions.',
     icon: Icons.account_balance_outlined,
     idIcon: Icons.person_outline_rounded,
   ),
@@ -61,6 +69,7 @@ const List<_RoleMeta> _kRoles = [
     label: 'Admin',
     idLabel: 'Username',
     idHint: 'Enter admin username',
+    description: 'Manage departments, HODs, faculty, and student directories.',
     icon: Icons.admin_panel_settings_outlined,
     idIcon: Icons.person_outline_rounded,
   ),
@@ -102,7 +111,27 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    final valid = _formKey.currentState!.validate();
+    if (!valid) {
+      final issues = <String>[];
+      final idErr = Validators.validateIdentifier(
+        _identifierCtrl.text,
+        label: _role.idLabel,
+      );
+      if (idErr != null) issues.add(idErr);
+      final pwdErr = Validators.validatePassword(
+        _passwordCtrl.text,
+        required: true,
+        minLen: 6,
+      );
+      if (pwdErr != null) issues.add(pwdErr);
+      await showValidationPopup(
+        context,
+        title: 'Sign-in Validation',
+        issues: issues,
+      );
+      return;
+    }
     FocusScope.of(context).unfocus();
     await context.read<AuthController>().signInWithRoleCredentials(
           _role.key,
@@ -131,281 +160,438 @@ class _SignInScreenState extends State<SignInScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
+      body: Column(
+        children: [
+          // VIIT-inspired top institutional utility bar with gold underline
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: AppTheme.brandGradient,
+            ),
+            child: SafeArea(
+              bottom: false,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Branded academic header
-                  Container(
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [AppTheme.primary, AppTheme.primaryBright],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(9),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(
-                                Icons.verified_user_rounded,
-                                color: Colors.white,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            const Text(
-                              'CampusPermit',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                          ],
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.school_rounded,
+                            size: 18,
+                            color: AppTheme.crimson,
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Fast, paperless attendance permissions for students, faculty, HODs, and college leadership.',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 13.5,
-                            height: 1.4,
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "VIGNAN'S INSTITUTE",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.6,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                'OF INFORMATION TECHNOLOGY (A) · VISAKHAPATNAM',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.3,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: const Text(
+                            'NAAC A+',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
-
-                  // Sign-in card
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                  Container(height: 3, color: AppTheme.gold),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Branded VIIT CampusPermit hero card
+                      Container(
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color:
+                                AppTheme.cardBorderBlue.withValues(alpha: 0.8),
+                          ),
+                          boxShadow: AppTheme.cardShadow,
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Stack(
                           children: [
-                            const Text(
-                              'Select your role',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.textSecondary,
-                                letterSpacing: 0.1,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            // FIRST option: Role selector pills
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (int i = 0; i < _kRoles.length; i++)
-                                  _RolePill(
-                                    role: _kRoles[i],
-                                    selected: _selectedRoleIndex == i,
-                                    onTap: auth.busy
-                                        ? null
-                                        : () => _selectRole(i),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-
-                            // Exactly TWO dynamic input fields
-                            TextFormField(
-                              key: ValueKey('identifier_${_role.key}'),
-                              controller: _identifierCtrl,
-                              enabled: !auth.busy,
-                              textCapitalization: _role.key == 'student'
-                                  ? TextCapitalization.characters
-                                  : TextCapitalization.none,
-                              textInputAction: TextInputAction.next,
-                              autocorrect: false,
-                              decoration: InputDecoration(
-                                labelText: _role.idLabel,
-                                hintText: _role.idHint,
-                                prefixIcon: Icon(_role.idIcon),
-                              ),
-                              validator: (v) {
-                                if (v == null || v.trim().isEmpty) {
-                                  return 'Enter your ${_role.idLabel.toLowerCase()}.';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 14),
-                            TextFormField(
-                              key: const ValueKey('login_password_field'),
-                              controller: _passwordCtrl,
-                              enabled: !auth.busy,
-                              obscureText: _obscurePassword,
-                              textInputAction: TextInputAction.done,
-                              onFieldSubmitted: (_) => _submit(),
-                              decoration: InputDecoration(
-                                labelText: 'Password',
-                                hintText: 'Enter your password',
-                                prefixIcon: const Icon(Icons.lock_outline_rounded),
-                                suffixIcon: IconButton(
-                                  tooltip: _obscurePassword
-                                      ? 'Show password'
-                                      : 'Hide password',
-                                  onPressed: () => setState(
-                                    () => _obscurePassword = !_obscurePassword,
-                                  ),
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined,
-                                  ),
+                            Positioned(
+                              right: -28,
+                              top: -28,
+                              child: Container(
+                                width: 110,
+                                height: 110,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: AppTheme.primarySoft,
                                 ),
                               ),
-                              validator: (v) {
-                                if (v == null || v.isEmpty) {
-                                  return 'Enter your password.';
-                                }
-                                return null;
-                              },
                             ),
-
-                            if (auth.errorMessage != null) ...[
-                              const SizedBox(height: 14),
-                              ErrorBanner(message: auth.errorMessage!),
-                            ],
-                            const SizedBox(height: 18),
-
-                            // Primary button: Sign In
-                            FilledButton(
-                              onPressed: auth.busy ? null : _submit,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppTheme.primary,
-                                minimumSize: const Size.fromHeight(50),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: auth.busy
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
+                            Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.primarySoft,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: AppTheme.cardBorderBlue
+                                                .withValues(alpha: 0.7),
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'DIGITAL PERMISSION PORTAL',
+                                          style: TextStyle(
+                                            color: AppTheme.primaryBright,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
                                       ),
-                                    )
-                                  : const Text(
-                                      'Sign In',
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  RichText(
+                                    text: const TextSpan(
                                       style: TextStyle(
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w700,
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: -0.6,
                                       ),
-                                    ),
-                            ),
-
-                            // Student self-registration link
-                            if (_role.key == 'student') ...[
-                              const SizedBox(height: 10),
-                              Center(
-                                child: TextButton(
-                                  onPressed: auth.busy
-                                      ? null
-                                      : _openStudentRegistration,
-                                  child: const Text(
-                                    'New student? Register',
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.primaryBright,
+                                      children: [
+                                        TextSpan(
+                                          text: 'Campus',
+                                          style: TextStyle(
+                                            color: AppTheme.primary,
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: 'Permit',
+                                          style: TextStyle(
+                                            color: AppTheme.crimson,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ),
-                              ),
-                            ],
-
-                            // Secondary divider + Google Sign-In
-                            const SizedBox(height: 12),
-                            Row(
-                              children: const [
-                                Expanded(child: Divider(color: AppTheme.border)),
-                                Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 12),
-                                  child: Text(
-                                    'or',
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    'Paperless leave & internship attendance approvals across Students, CRs, Faculty, HODs, and Principal.',
                                     style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: AppTheme.textMuted,
-                                      fontWeight: FontWeight.w500,
+                                      color: AppTheme.textSecondary,
+                                      fontSize: 13,
+                                      height: 1.4,
                                     ),
                                   ),
-                                ),
-                                Expanded(child: Divider(color: AppTheme.border)),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            OutlinedButton.icon(
-                              onPressed: auth.busy
-                                  ? null
-                                  : () => auth.signInWithGoogle(),
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(48),
-                                backgroundColor: AppTheme.surface,
-                                side: const BorderSide(color: AppTheme.border),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              icon: const Icon(
-                                Icons.login_rounded,
-                                size: 20,
-                                color: AppTheme.primary,
-                              ),
-                              label: const Text(
-                                'Sign in with Google',
-                                style: TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.textPrimary,
-                                ),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 16),
+
+                      // Role-first Sign-In Card
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppTheme.border),
+                          boxShadow: AppTheme.cardShadow,
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Text(
+                                'Select your role',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (int i = 0; i < _kRoles.length; i++)
+                                    _RolePill(
+                                      role: _kRoles[i],
+                                      selected: _selectedRoleIndex == i,
+                                      onTap: auth.busy
+                                          ? null
+                                          : () => _selectRole(i),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 9,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primarySoft,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: AppTheme.cardBorderBlue
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      _role.icon,
+                                      size: 16,
+                                      color: AppTheme.primaryBright,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _role.description,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppTheme.textSecondary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+
+                              // Field 1: dynamic role identifier
+                              TextFormField(
+                                key: ValueKey('identifier_${_role.key}'),
+                                controller: _identifierCtrl,
+                                enabled: !auth.busy,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.deny(
+                                    RegExp(r'\s'),
+                                  ),
+                                ],
+                                textCapitalization: _role.key == 'student'
+                                    ? TextCapitalization.characters
+                                    : TextCapitalization.none,
+                                textInputAction: TextInputAction.next,
+                                autocorrect: false,
+                                decoration: InputDecoration(
+                                  labelText: _role.idLabel,
+                                  hintText: _role.idHint,
+                                  prefixIcon: Icon(_role.idIcon),
+                                ),
+                                validator: (v) => Validators.validateIdentifier(
+                                  v,
+                                  label: _role.idLabel,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+
+                              // Field 2: password
+                              TextFormField(
+                                key: const ValueKey('login_password_field'),
+                                controller: _passwordCtrl,
+                                enabled: !auth.busy,
+                                obscureText: _obscurePassword,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _submit(),
+                                decoration: InputDecoration(
+                                  labelText: 'Password',
+                                  hintText: 'Enter your password',
+                                  prefixIcon:
+                                      const Icon(Icons.lock_outline_rounded),
+                                  suffixIcon: IconButton(
+                                    tooltip: _obscurePassword
+                                        ? 'Show password'
+                                        : 'Hide password',
+                                    onPressed: () => setState(
+                                      () =>
+                                          _obscurePassword = !_obscurePassword,
+                                    ),
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
+                                  ),
+                                ),
+                                validator: (v) => Validators.validatePassword(
+                                  v,
+                                  required: true,
+                                  minLen: 6,
+                                ),
+                              ),
+
+                              if (auth.errorMessage != null) ...[
+                                const SizedBox(height: 14),
+                                ErrorBanner(
+                                  message: auth.errorMessage!,
+                                  onDismiss: auth.clearError,
+                                ),
+                              ],
+                              const SizedBox(height: 18),
+
+                              FilledButton(
+                                onPressed: auth.busy ? null : _submit,
+                                child: auth.busy
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text('Sign In'),
+                              ),
+
+                              if (_role.key == 'student') ...[
+                                const SizedBox(height: 8),
+                                Center(
+                                  child: TextButton(
+                                    onPressed: auth.busy
+                                        ? null
+                                        : _openStudentRegistration,
+                                    child: const Text(
+                                      'New student? Register',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.primaryBright,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+
+                              const SizedBox(height: 10),
+                              const Row(
+                                children: [
+                                  Expanded(
+                                      child: Divider(color: AppTheme.border)),
+                                  Padding(
+                                    padding:
+                                        EdgeInsets.symmetric(horizontal: 12),
+                                    child: Text(
+                                      'or',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: AppTheme.textMuted,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                      child: Divider(color: AppTheme.border)),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed: auth.busy
+                                    ? null
+                                    : () => auth.signInWithGoogle(),
+                                icon: const Icon(
+                                  Icons.login_rounded,
+                                  size: 20,
+                                  color: AppTheme.primaryBright,
+                                ),
+                                label: const Text('Sign in with Google'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        "Vignan's Institute of Information Technology · Duvvada, Visakhapatnam\nNeed account help? Contact your College Admin.",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppTheme.textMuted,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Need help signing in? Contact your College Admin\nto activate or reset your credentials.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textMuted,
-                      height: 1.45,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -425,7 +611,7 @@ class _RolePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppTheme.primary : const Color(0xFFF8FAFC),
+      color: selected ? AppTheme.primary : AppTheme.surfaceSubtle,
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
         onTap: onTap,
@@ -436,7 +622,7 @@ class _RolePill extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: selected ? AppTheme.primary : AppTheme.border,
+              color: selected ? AppTheme.primary : AppTheme.borderStrong,
             ),
           ),
           child: Row(
@@ -445,7 +631,7 @@ class _RolePill extends StatelessWidget {
               Icon(
                 role.icon,
                 size: 16,
-                color: selected ? Colors.white : AppTheme.textSecondary,
+                color: selected ? AppTheme.gold : AppTheme.textSecondary,
               ),
               const SizedBox(width: 6),
               Text(
@@ -509,9 +695,32 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    final valid = _formKey.currentState!.validate();
+    final issues = <String>[];
+    final regErr = Validators.validateIdentifier(
+      _regCtrl.text,
+      label: 'Registration number',
+      minLen: 3,
+    );
+    if (regErr != null) issues.add(regErr);
+    final nameErr = Validators.validatePersonName(_nameCtrl.text);
+    if (nameErr != null) issues.add(nameErr);
     if (_selectedDept == null || _selectedSection == null) {
-      setState(() => _error = 'Please choose your department and section.');
+      issues.add('Please choose your department and section.');
+    }
+    final pwdErr = Validators.validatePassword(_passwordCtrl.text);
+    if (pwdErr != null) issues.add(pwdErr);
+    if (_confirmCtrl.text.isEmpty) {
+      issues.add('Re-enter your password to confirm.');
+    } else if (_confirmCtrl.text != _passwordCtrl.text) {
+      issues.add('Passwords do not match.');
+    }
+    if (!valid || issues.isNotEmpty) {
+      await showValidationPopup(
+        context,
+        title: 'Registration Validation',
+        issues: issues,
+      );
       return;
     }
 
@@ -551,6 +760,7 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
     if (!sections.contains(_selectedSection) && sections.isNotEmpty) {
       _selectedSection = sections.first;
     }
+    final strength = Validators.checkPasswordStrength(_passwordCtrl.text);
 
     return SafeArea(
       child: Padding(
@@ -563,6 +773,7 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
         child: SingleChildScrollView(
           child: Form(
             key: _formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -572,7 +783,7 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppTheme.border,
+                      color: AppTheme.borderStrong,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -583,12 +794,12 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
                   style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.textPrimary,
+                    color: AppTheme.primary,
                   ),
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Create your CampusPermit account using your college registration number.',
+                  'Create your account using your college registration number.',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppTheme.textSecondary,
@@ -598,19 +809,21 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
                 TextFormField(
                   controller: _regCtrl,
                   enabled: !_submitting,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                  ],
                   textCapitalization: TextCapitalization.characters,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'Registration Number',
-                    hintText: 'e.g. 22CSE001',
+                    hintText: 'e.g. 22L31A0501',
                     prefixIcon: Icon(Icons.badge_outlined),
                   ),
-                  validator: (v) {
-                    if (v == null || v.trim().length < 2) {
-                      return 'Enter your college registration number.';
-                    }
-                    return null;
-                  },
+                  validator: (v) => Validators.validateIdentifier(
+                    v,
+                    label: 'Registration number',
+                    minLen: 3,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -623,12 +836,7 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
                     hintText: 'Enter your full name',
                     prefixIcon: Icon(Icons.person_outline_rounded),
                   ),
-                  validator: (v) {
-                    if (v == null || v.trim().length < 2) {
-                      return 'Enter your full name.';
-                    }
-                    return null;
-                  },
+                  validator: (v) => Validators.validatePersonName(v),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -684,6 +892,7 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
                   controller: _passwordCtrl,
                   enabled: !_submitting,
                   obscureText: _obscurePassword,
+                  onChanged: (_) => setState(() {}),
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
                     labelText: 'Password',
@@ -700,12 +909,12 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
                       ),
                     ),
                   ),
-                  validator: (v) {
-                    if (v == null || v.length < 6) {
-                      return 'Password must be at least 6 characters.';
-                    }
-                    return null;
-                  },
+                  validator: (v) => Validators.validatePassword(v),
+                ),
+                PasswordStrengthMeter(
+                  score: strength.score,
+                  label: strength.label,
+                  color: strength.color,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -720,6 +929,9 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
                     prefixIcon: Icon(Icons.lock_reset_rounded),
                   ),
                   validator: (v) {
+                    if (v == null || v.isEmpty) {
+                      return 'Re-enter your password to confirm.';
+                    }
                     if (v != _passwordCtrl.text) {
                       return 'Passwords do not match.';
                     }
@@ -728,7 +940,10 @@ class _StudentRegisterSheetState extends State<_StudentRegisterSheet> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
-                  ErrorBanner(message: _error!),
+                  ErrorBanner(
+                    message: _error!,
+                    onDismiss: () => setState(() => _error = null),
+                  ),
                 ],
                 const SizedBox(height: 18),
                 FilledButton(

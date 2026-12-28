@@ -256,14 +256,16 @@ class ApiService {
     return StudentRecord.fromJson(data['student'] as Map<String, dynamic>);
   }
 
-  Future<List<CrApprovedEntry>> fetchCrApprovedNow() async {
+  Future<CrApprovedSnapshot> fetchCrApprovedNow() async {
     final res = await http
         .get(_uri('/api/cr/approved-requests'), headers: await _headers())
         .timeout(const Duration(seconds: 20));
     final data = _decodeResponse(res) as Map<String, dynamic>;
-    return (data['requests'] as List? ?? [])
+    final entries = (data['requests'] as List? ?? [])
         .map((e) => CrApprovedEntry.fromJson(e as Map<String, dynamic>))
         .toList();
+    final upcoming = (data['upcomingCount'] as num?)?.toInt() ?? 0;
+    return CrApprovedSnapshot(entries: entries, upcomingCount: upcoming);
   }
 
   Future<List<StudentRecord>> fetchHodStudents() async {

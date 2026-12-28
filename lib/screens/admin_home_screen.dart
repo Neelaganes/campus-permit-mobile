@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../services/auth_controller.dart';
 import '../theme/app_theme.dart';
+import '../utils/validators.dart';
 import '../widgets/common_widgets.dart';
 import 'student_home_screen.dart';
 
@@ -148,6 +150,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           title: Text('Reset Password · $displayName'),
           content: Form(
             key: formKey,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -177,12 +180,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                       ),
                     ),
                   ),
-                  validator: (v) {
-                    if (v == null || v.length < 6) {
-                      return 'Use at least 6 characters.';
-                    }
-                    return null;
-                  },
+                  validator: (v) => Validators.validatePassword(v),
                 ),
                 if (err != null) ...[
                   const SizedBox(height: 10),
@@ -200,7 +198,16 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
               onPressed: saving
                   ? null
                   : () async {
-                      if (!formKey.currentState!.validate()) return;
+                      if (!formKey.currentState!.validate()) {
+                        final pwdErr =
+                            Validators.validatePassword(pwdCtrl.text);
+                        await showValidationPopup(
+                          ctx,
+                          title: 'Password Validation',
+                          issues: [?pwdErr],
+                        );
+                        return;
+                      }
                       setDialogState(() {
                         saving = true;
                         err = null;
@@ -280,26 +287,31 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
             content: SingleChildScrollView(
               child: Form(
                 key: formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextFormField(
                       controller: regCtrl,
                       textCapitalization: TextCapitalization.characters,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                      ],
                       decoration: const InputDecoration(
                         labelText: 'Registration Number',
-                        hintText: 'e.g. 22CSE001',
+                        hintText: 'e.g. 22L31A0501',
                       ),
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      validator: (v) => Validators.validateIdentifier(
+                        v,
+                        label: 'Registration Number',
+                      ),
                     ),
                     const SizedBox(height: 10),
                     TextFormField(
                       controller: nameCtrl,
                       textCapitalization: TextCapitalization.words,
                       decoration: const InputDecoration(labelText: 'Full Name'),
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      validator: (v) => Validators.validatePersonName(v),
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
@@ -353,6 +365,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                         labelText: 'Email (optional)',
                         hintText: 'For Google Sign-In linking',
                       ),
+                      validator: Validators.validateOptionalEmail,
                     ),
                     const SizedBox(height: 10),
                     TextFormField(
@@ -361,8 +374,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                       decoration: InputDecoration(
                         labelText: existing == null
                             ? 'Initial Password (optional)'
-                            : 'New Password (optional)',
+                            : 'Set Password (leave blank to keep)',
                         hintText: 'Min 6 characters',
+                        helperText: existing == null
+                            ? null
+                            : 'Leave blank when editing name, dept, or section.',
+                        helperMaxLines: 2,
                         suffixIcon: IconButton(
                           onPressed: () => setDS(() => obscure = !obscure),
                           icon: Icon(
@@ -372,12 +389,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                           ),
                         ),
                       ),
-                      validator: (v) {
-                        if (v != null && v.isNotEmpty && v.length < 6) {
-                          return 'Min 6 characters';
-                        }
-                        return null;
-                      },
+                      validator: (v) =>
+                          Validators.validatePassword(v, required: false),
                     ),
                     if (err != null) ...[
                       const SizedBox(height: 10),
@@ -396,7 +409,31 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                 onPressed: saving
                     ? null
                     : () async {
-                        if (!formKey.currentState!.validate()) return;
+                        if (!formKey.currentState!.validate()) {
+                          final issues = <String>[];
+                          final regErr = Validators.validateIdentifier(
+                            regCtrl.text,
+                            label: 'Registration Number',
+                          );
+                          if (regErr != null) issues.add(regErr);
+                          final nameErr =
+                              Validators.validatePersonName(nameCtrl.text);
+                          if (nameErr != null) issues.add(nameErr);
+                          final emailErr =
+                              Validators.validateOptionalEmail(emailCtrl.text);
+                          if (emailErr != null) issues.add(emailErr);
+                          final pwdErr = Validators.validatePassword(
+                            pwdCtrl.text,
+                            required: false,
+                          );
+                          if (pwdErr != null) issues.add(pwdErr);
+                          await showValidationPopup(
+                            ctx,
+                            title: 'Student Form Validation',
+                            issues: issues,
+                          );
+                          return;
+                        }
                         setDS(() {
                           saving = true;
                           err = null;
@@ -478,25 +515,28 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
             content: SingleChildScrollView(
               child: Form(
                 key: formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextFormField(
                       controller: idCtrl,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                      ],
                       decoration: const InputDecoration(
                         labelText: 'Login ID',
                         hintText: 'e.g. FAC-CSE-A',
                       ),
                       validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? 'Required' : null,
+                          Validators.validateIdentifier(v, label: 'Login ID'),
                     ),
                     const SizedBox(height: 10),
                     TextFormField(
                       controller: nameCtrl,
                       textCapitalization: TextCapitalization.words,
                       decoration: const InputDecoration(labelText: 'Full Name'),
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      validator: (v) => Validators.validatePersonName(v),
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
@@ -551,6 +591,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                         labelText: 'Email (optional)',
                         hintText: 'For Google Sign-In linking',
                       ),
+                      validator: Validators.validateOptionalEmail,
                     ),
                     const SizedBox(height: 10),
                     TextFormField(
@@ -559,8 +600,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                       decoration: InputDecoration(
                         labelText: existing == null
                             ? 'Initial Password (optional)'
-                            : 'New Password (optional)',
+                            : 'Set Password (leave blank to keep)',
                         hintText: 'Min 6 characters',
+                        helperText: existing == null
+                            ? null
+                            : 'Leave blank when editing name, dept, or section.',
+                        helperMaxLines: 2,
                         suffixIcon: IconButton(
                           onPressed: () => setDS(() => obscure = !obscure),
                           icon: Icon(
@@ -570,12 +615,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                           ),
                         ),
                       ),
-                      validator: (v) {
-                        if (v != null && v.isNotEmpty && v.length < 6) {
-                          return 'Min 6 characters';
-                        }
-                        return null;
-                      },
+                      validator: (v) =>
+                          Validators.validatePassword(v, required: false),
                     ),
                     if (err != null) ...[
                       const SizedBox(height: 10),
@@ -594,7 +635,31 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                 onPressed: saving
                     ? null
                     : () async {
-                        if (!formKey.currentState!.validate()) return;
+                        if (!formKey.currentState!.validate()) {
+                          final issues = <String>[];
+                          final idErr = Validators.validateIdentifier(
+                            idCtrl.text,
+                            label: 'Login ID',
+                          );
+                          if (idErr != null) issues.add(idErr);
+                          final nameErr =
+                              Validators.validatePersonName(nameCtrl.text);
+                          if (nameErr != null) issues.add(nameErr);
+                          final emailErr =
+                              Validators.validateOptionalEmail(emailCtrl.text);
+                          if (emailErr != null) issues.add(emailErr);
+                          final pwdErr = Validators.validatePassword(
+                            pwdCtrl.text,
+                            required: false,
+                          );
+                          if (pwdErr != null) issues.add(pwdErr);
+                          await showValidationPopup(
+                            ctx,
+                            title: 'Faculty Form Validation',
+                            issues: issues,
+                          );
+                          return;
+                        }
                         setDS(() {
                           saving = true;
                           err = null;
@@ -669,25 +734,28 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextFormField(
                     controller: idCtrl,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                    ],
                     decoration: const InputDecoration(
                       labelText: 'Login ID',
                       hintText: 'e.g. HOD-CSE',
                     ),
                     validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
+                        Validators.validateIdentifier(v, label: 'Login ID'),
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: nameCtrl,
                     textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(labelText: 'Full Name'),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    validator: (v) => Validators.validatePersonName(v),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<String>(
@@ -719,6 +787,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                       labelText: 'Email (optional)',
                       hintText: 'For Google Sign-In linking',
                     ),
+                    validator: Validators.validateOptionalEmail,
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
@@ -727,8 +796,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                     decoration: InputDecoration(
                       labelText: existing == null
                           ? 'Initial Password (optional)'
-                          : 'New Password (optional)',
+                          : 'Set Password (leave blank to keep)',
                       hintText: 'Min 6 characters',
+                      helperText: existing == null
+                          ? null
+                          : 'Leave blank when editing name or department.',
+                      helperMaxLines: 2,
                       suffixIcon: IconButton(
                         onPressed: () => setDS(() => obscure = !obscure),
                         icon: Icon(
@@ -738,12 +811,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                         ),
                       ),
                     ),
-                    validator: (v) {
-                      if (v != null && v.isNotEmpty && v.length < 6) {
-                        return 'Min 6 characters';
-                      }
-                      return null;
-                    },
+                    validator: (v) =>
+                        Validators.validatePassword(v, required: false),
                   ),
                   if (err != null) ...[
                     const SizedBox(height: 10),
@@ -762,7 +831,31 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
               onPressed: saving
                   ? null
                   : () async {
-                      if (!formKey.currentState!.validate()) return;
+                      if (!formKey.currentState!.validate()) {
+                        final issues = <String>[];
+                        final idErr = Validators.validateIdentifier(
+                          idCtrl.text,
+                          label: 'Login ID',
+                        );
+                        if (idErr != null) issues.add(idErr);
+                        final nameErr =
+                            Validators.validatePersonName(nameCtrl.text);
+                        if (nameErr != null) issues.add(nameErr);
+                        final emailErr =
+                            Validators.validateOptionalEmail(emailCtrl.text);
+                        if (emailErr != null) issues.add(emailErr);
+                        final pwdErr = Validators.validatePassword(
+                          pwdCtrl.text,
+                          required: false,
+                        );
+                        if (pwdErr != null) issues.add(pwdErr);
+                        await showValidationPopup(
+                          ctx,
+                          title: 'HOD Form Validation',
+                          issues: issues,
+                        );
+                        return;
+                      }
                       setDS(() {
                         saving = true;
                         err = null;
@@ -824,6 +917,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -831,18 +925,20 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                     controller: nameCtrl,
                     textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(labelText: 'Full Name'),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    validator: (v) => Validators.validatePersonName(v),
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: userCtrl,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                    ],
                     decoration: const InputDecoration(
                       labelText: 'Username',
                       hintText: 'e.g. principal',
                     ),
                     validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
+                        Validators.validateIdentifier(v, label: 'Username'),
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
@@ -852,6 +948,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                       labelText: 'Email (optional)',
                       hintText: 'For Google Sign-In linking',
                     ),
+                    validator: Validators.validateOptionalEmail,
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
@@ -869,12 +966,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                         ),
                       ),
                     ),
-                    validator: (v) {
-                      if (v != null && v.isNotEmpty && v.length < 6) {
-                        return 'Min 6 characters';
-                      }
-                      return null;
-                    },
+                    validator: (v) =>
+                        Validators.validatePassword(v, required: false),
                   ),
                   if (err != null) ...[
                     const SizedBox(height: 10),
@@ -893,7 +986,33 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
               onPressed: saving
                   ? null
                   : () async {
-                      if (!formKey.currentState!.validate()) return;
+                      if (!formKey.currentState!.validate()) {
+                        final issues = <String>[];
+                        final nameErr =
+                            Validators.validatePersonName(nameCtrl.text);
+                        if (nameErr != null) issues.add(nameErr);
+                        final userErr = Validators.validateIdentifier(
+                          userCtrl.text,
+                          label: 'Username',
+                        );
+                        if (userErr != null) issues.add(userErr);
+                        final emailErr =
+                            Validators.validateOptionalEmail(emailCtrl.text);
+                        if (emailErr != null) issues.add(emailErr);
+                        final pwdErr = Validators.validatePassword(
+                          pwdCtrl.text,
+                          required: false,
+                        );
+                        if (pwdErr != null) issues.add(pwdErr);
+                        await showValidationPopup(
+                          ctx,
+                          title: isPrincipal
+                              ? 'Principal Form Validation'
+                              : 'Admin Form Validation',
+                          issues: issues,
+                        );
+                        return;
+                      }
                       setDS(() {
                         saving = true;
                         err = null;
@@ -962,6 +1081,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
           content: SingleChildScrollView(
             child: Form(
               key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -969,12 +1089,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                     controller: idCtrl,
                     enabled: existing == null,
                     textCapitalization: TextCapitalization.characters,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                    ],
                     decoration: const InputDecoration(
                       labelText: 'Department Code',
                       hintText: 'e.g. CSE',
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    validator: Validators.validateDeptCode,
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
@@ -984,8 +1106,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                       labelText: 'Department Name',
                       hintText: 'Computer Science & Engineering',
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    validator: (v) => Validators.validatePersonName(
+                      v,
+                      label: 'Department Name',
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextFormField(
@@ -995,8 +1119,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
                       labelText: 'Sections (comma-separated)',
                       hintText: 'A, B, C',
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    validator: Validators.validateSectionsCsv,
                   ),
                   if (err != null) ...[
                     const SizedBox(height: 10),
@@ -1015,7 +1138,26 @@ class _AdminHomeScreenState extends State<AdminHomeScreen>
               onPressed: saving
                   ? null
                   : () async {
-                      if (!formKey.currentState!.validate()) return;
+                      if (!formKey.currentState!.validate()) {
+                        final issues = <String>[];
+                        final codeErr =
+                            Validators.validateDeptCode(idCtrl.text);
+                        if (codeErr != null) issues.add(codeErr);
+                        final nameErr = Validators.validatePersonName(
+                          nameCtrl.text,
+                          label: 'Department Name',
+                        );
+                        if (nameErr != null) issues.add(nameErr);
+                        final secErr =
+                            Validators.validateSectionsCsv(secCtrl.text);
+                        if (secErr != null) issues.add(secErr);
+                        await showValidationPopup(
+                          ctx,
+                          title: 'Department Form Validation',
+                          issues: issues,
+                        );
+                        return;
+                      }
                       final sections = secCtrl.text
                           .split(',')
                           .map((s) => s.trim().toUpperCase())

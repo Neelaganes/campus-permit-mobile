@@ -1,6 +1,7 @@
 import 'package:campus_permit_app/config/app_config.dart';
 import 'package:campus_permit_app/main.dart';
 import 'package:campus_permit_app/services/auth_controller.dart';
+import 'package:campus_permit_app/utils/validators.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -79,7 +80,10 @@ void main() {
       )).obscureText,
       isTrue,
     );
-    await tester.tap(find.byIcon(Icons.visibility_outlined));
+    final toggleIcon = find.byIcon(Icons.visibility_outlined);
+    await tester.ensureVisible(toggleIcon);
+    await tester.pumpAndSettle();
+    await tester.tap(toggleIcon);
     await tester.pump();
     expect(
       tester.widget<TextField>(find.descendant(
@@ -88,5 +92,68 @@ void main() {
       )).obscureText,
       isFalse,
     );
+
+    // Tapping Sign In with empty fields opens the validation popup dialog.
+    final signInBtn = find.widgetWithText(FilledButton, 'Sign In');
+    await tester.ensureVisible(signInBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(signInBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign-in Validation'), findsOneWidget);
+    expect(find.text('Enter your username.'), findsAtLeastNWidgets(1));
+    expect(find.text('Enter your password.'), findsAtLeastNWidgets(1));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign-in Validation'), findsNothing);
+  });
+
+  test('Validators catch invalid IDs, names, emails, URLs, dates, and reasons',
+      () {
+    expect(Validators.validateIdentifier('22L31A0501'), isNull);
+    expect(Validators.validateIdentifier('bad id!'), isNotNull);
+    expect(Validators.validateIdentifier('a'), isNotNull);
+
+    expect(Validators.validatePersonName('G. Preetham'), isNull);
+    expect(Validators.validatePersonName('12345'), isNotNull);
+
+    expect(Validators.validateOptionalEmail(''), isNull);
+    expect(Validators.validateOptionalEmail('student@vignaniit.edu.in'), isNull);
+    expect(Validators.validateOptionalEmail('not-an-email'), isNotNull);
+
+    expect(Validators.validatePassword('      '), isNotNull);
+    expect(Validators.validatePassword('12345'), isNotNull);
+    expect(Validators.validatePassword('Strong#123'), isNull);
+
+    expect(Validators.validateReason('short'), isNotNull);
+    expect(
+      Validators.validateReason('Attending Smart India Hackathon finals.'),
+      isNull,
+    );
+
+    expect(Validators.validateOptionalUrl(''), isNull);
+    expect(Validators.validateOptionalUrl('https://'), isNotNull);
+    expect(
+      Validators.validateOptionalUrl('https://example.com/letter.jpg'),
+      isNull,
+    );
+
+    expect(Validators.validateDeptCode('CSE-AI'), isNull);
+    expect(Validators.validateDeptCode('CSE AI!'), isNotNull);
+
+    expect(Validators.validateSectionsCsv('A, B, C'), isNull);
+    expect(Validators.validateSectionsCsv('  ,  '), isNotNull);
+
+    final now = DateTime(2026, 12, 28, 9, 0);
+    expect(
+      Validators.validateDateRange(now, now.add(const Duration(minutes: 5))),
+      isNotNull,
+    );
+    expect(
+      Validators.validateDateRange(now, now.add(const Duration(hours: 2))),
+      isNull,
+    );
+
+    expect(Validators.checkPasswordStrength('abcdef').score, 1);
+    expect(Validators.checkPasswordStrength('Campus@2026').score, 4);
   });
 }
